@@ -11,8 +11,8 @@ class Timer {
     Timer();
     ~Timer();
 
-    void start_timer();
-    float stop_timer();
+    void StartTimer();
+    float StopTimer();
 };
 
 #endif // TIMER_H

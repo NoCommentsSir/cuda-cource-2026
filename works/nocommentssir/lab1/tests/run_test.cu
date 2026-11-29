@@ -4,8 +4,8 @@
 #include <iostream>
 #include <string>
 
-const int WARMUP_ITERS = 5;
-const int MEASURE_ITERS = 5;
+const int k_warmup_iters = 5;
+const int k_measure_iters = 5;
 
 void run_correctness_tests() {
     std::cout << "=== CORRECTNESS TESTS ===\n\n";
@@ -18,209 +18,209 @@ void run_correctness_tests() {
         int n = test_sizes[i];
         std::cout << "Size n = " << n << ":\n";
 
-        float *h_A = generate_test_data(n, 42);
-        float *h_B = generate_test_data(n, 123);
-        float *h_C1 = new float[n]();
-        float *h_C2 = new float[n]();
-        float *h_C3 = new float[n]();
+        float *h_a = GenerateTestData(n, 42);
+        float *h_b = GenerateTestData(n, 123);
+        float *h_c1 = new float[n]();
+        float *h_c2 = new float[n]();
+        float *h_c3 = new float[n]();
 
-        float *cpu_C1 = new float[n]();
-        float *cpu_C2 = new float[n]();
-        float *cpu_C3 = new float[n]();
+        float *cpu_c1 = new float[n]();
+        float *cpu_c2 = new float[n]();
+        float *cpu_c3 = new float[n]();
 
-        vecAdd_cpu(h_A, h_B, cpu_C1, n);
-        SAXPY_cpu(h_A, h_B, cpu_C2, 2.5f, n);
-        ReLU_cpu(h_A, cpu_C3, n);
+        VecAddCpu(h_a, h_b, cpu_c1, n);
+        SaxpyCpu(h_a, h_b, cpu_c2, 2.5f, n);
+        ReluCpu(h_a, cpu_c3, n);
 
-        float *d_A, *d_B, *d_C1, *d_C2, *d_C3;
+        float *d_a, *d_b, *d_c1, *d_c2, *d_c3;
         size_t bytes = n * sizeof(float);
-        check(cudaMalloc(&d_A, bytes));
-        check(cudaMalloc(&d_B, bytes));
-        check(cudaMalloc(&d_C1, bytes));
-        check(cudaMalloc(&d_C2, bytes));
-        check(cudaMalloc(&d_C3, bytes));
+        Check(cudaMalloc(&d_a, bytes));
+        Check(cudaMalloc(&d_b, bytes));
+        Check(cudaMalloc(&d_c1, bytes));
+        Check(cudaMalloc(&d_c2, bytes));
+        Check(cudaMalloc(&d_c3, bytes));
 
-        check(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
-        check(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_a, h_a, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
 
         int threads = 256;
         int blocks = 1 + (n - 1) / threads;
 
-        vecAdd<<<blocks, threads>>>(d_A, d_B, d_C1, n);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C1, d_C1, bytes, cudaMemcpyDeviceToHost));
+        VecAdd<<<blocks, threads>>>(d_a, d_b, d_c1, n);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c1, d_c1, bytes, cudaMemcpyDeviceToHost));
 
-        SAXPY<<<blocks, threads>>>(d_A, d_B, d_C2, n, 2.5f);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C2, d_C2, bytes, cudaMemcpyDeviceToHost));
+        SAXPY<<<blocks, threads>>>(d_a, d_b, d_c2, n, 2.5f);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c2, d_c2, bytes, cudaMemcpyDeviceToHost));
 
-        ReLU<<<blocks, threads>>>(d_A, d_C3, n);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C3, d_C3, bytes, cudaMemcpyDeviceToHost));
+        ReLU<<<blocks, threads>>>(d_a, d_c3, n);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c3, d_c3, bytes, cudaMemcpyDeviceToHost));
 
-        check(cudaDeviceSynchronize());
+        Check(cudaDeviceSynchronize());
 
-        auto res1 = compare_vectors(h_C1, cpu_C1, tol);
-        auto res2 = compare_vectors(h_C2, cpu_C2, tol);
-        auto res3 = compare_vectors(h_C3, cpu_C3, tol);
+        auto res1 = CompareVectors(h_c1, cpu_c1, tol);
+        auto res2 = CompareVectors(h_c2, cpu_c2, tol);
+        auto res3 = CompareVectors(h_c3, cpu_c3, tol);
 
-        std::cout << "  vecAdd: " << res1.message << "\n";
+        std::cout << "  VecAdd: " << res1.message << "\n";
         std::cout << "  SAXPY:  " << res2.message << "\n";
         std::cout << "  ReLU:   " << res3.message << "\n\n";
 
-        delete[] h_A;
-        delete[] h_B;
-        delete[] h_C1;
-        delete[] h_C2;
-        delete[] h_C3;
-        delete[] cpu_C1;
-        delete[] cpu_C2;
-        delete[] cpu_C3;
+        delete[] h_a;
+        delete[] h_b;
+        delete[] h_c1;
+        delete[] h_c2;
+        delete[] h_c3;
+        delete[] cpu_c1;
+        delete[] cpu_c2;
+        delete[] cpu_c3;
 
-        cudaFree(d_A);
-        cudaFree(d_B);
-        cudaFree(d_C1);
-        cudaFree(d_C2);
-        cudaFree(d_C3);
+        cudaFree(d_a);
+        cudaFree(d_b);
+        cudaFree(d_c1);
+        cudaFree(d_c2);
+        cudaFree(d_c3);
     }
 
     std::cout << "Testing with zeros (n=1000):\n";
     {
         int n = 1000;
         float tol = 1e-5f;
-        float *h_A = new float[n]();
-        float *h_B = new float[n]();
-        float *h_C1 = new float[n]();
-        float *h_C2 = new float[n]();
-        float *h_C3 = new float[n]();
+        float *h_a = new float[n]();
+        float *h_b = new float[n]();
+        float *h_c1 = new float[n]();
+        float *h_c2 = new float[n]();
+        float *h_c3 = new float[n]();
 
-        float *cpu_C1 = new float[n]();
-        float *cpu_C2 = new float[n]();
-        float *cpu_C3 = new float[n]();
+        float *cpu_c1 = new float[n]();
+        float *cpu_c2 = new float[n]();
+        float *cpu_c3 = new float[n]();
 
-        vecAdd_cpu(h_A, h_B, cpu_C1, n);
-        SAXPY_cpu(h_A, h_B, cpu_C2, 2.5f, n);
-        ReLU_cpu(h_A, cpu_C3, n);
+        VecAddCpu(h_a, h_b, cpu_c1, n);
+        SaxpyCpu(h_a, h_b, cpu_c2, 2.5f, n);
+        ReluCpu(h_a, cpu_c3, n);
 
-        float *d_A, *d_B, *d_C1, *d_C2, *d_C3;
+        float *d_a, *d_b, *d_c1, *d_c2, *d_c3;
         size_t bytes = n * sizeof(float);
-        check(cudaMalloc(&d_A, bytes));
-        check(cudaMalloc(&d_B, bytes));
-        check(cudaMalloc(&d_C1, bytes));
-        check(cudaMalloc(&d_C2, bytes));
-        check(cudaMalloc(&d_C3, bytes));
+        Check(cudaMalloc(&d_a, bytes));
+        Check(cudaMalloc(&d_b, bytes));
+        Check(cudaMalloc(&d_c1, bytes));
+        Check(cudaMalloc(&d_c2, bytes));
+        Check(cudaMalloc(&d_c3, bytes));
 
-        check(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
-        check(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_a, h_a, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
 
         int threads = 256;
         int blocks = 1 + (n - 1) / threads;
 
-        vecAdd<<<blocks, threads>>>(d_A, d_B, d_C1, n);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C1, d_C1, bytes, cudaMemcpyDeviceToHost));
+        VecAdd<<<blocks, threads>>>(d_a, d_b, d_c1, n);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c1, d_c1, bytes, cudaMemcpyDeviceToHost));
 
-        SAXPY<<<blocks, threads>>>(d_A, d_B, d_C2, n, 2.5f);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C2, d_C2, bytes, cudaMemcpyDeviceToHost));
+        SAXPY<<<blocks, threads>>>(d_a, d_b, d_c2, n, 2.5f);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c2, d_c2, bytes, cudaMemcpyDeviceToHost));
 
-        ReLU<<<blocks, threads>>>(d_A, d_C3, n);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C3, d_C3, bytes, cudaMemcpyDeviceToHost));
+        ReLU<<<blocks, threads>>>(d_a, d_c3, n);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c3, d_c3, bytes, cudaMemcpyDeviceToHost));
 
-        check(cudaDeviceSynchronize());
+        Check(cudaDeviceSynchronize());
 
-        auto res1 = compare_vectors(h_C1, cpu_C1, tol);
-        auto res2 = compare_vectors(h_C2, cpu_C2, tol);
-        auto res3 = compare_vectors(h_C3, cpu_C3, tol);
+        auto res1 = CompareVectors(h_c1, cpu_c1, tol);
+        auto res2 = CompareVectors(h_c2, cpu_c2, tol);
+        auto res3 = CompareVectors(h_c3, cpu_c3, tol);
 
-        std::cout << "  vecAdd: " << res1.message << "\n";
+        std::cout << "  VecAdd: " << res1.message << "\n";
         std::cout << "  SAXPY:  " << res2.message << "\n";
         std::cout << "  ReLU:   " << res3.message << "\n\n";
 
-        delete[] h_A;
-        delete[] h_B;
-        delete[] h_C1;
-        delete[] h_C2;
-        delete[] h_C3;
-        delete[] cpu_C1;
-        delete[] cpu_C2;
-        delete[] cpu_C3;
+        delete[] h_a;
+        delete[] h_b;
+        delete[] h_c1;
+        delete[] h_c2;
+        delete[] h_c3;
+        delete[] cpu_c1;
+        delete[] cpu_c2;
+        delete[] cpu_c3;
 
-        cudaFree(d_A);
-        cudaFree(d_B);
-        cudaFree(d_C1);
-        cudaFree(d_C2);
-        cudaFree(d_C3);
+        cudaFree(d_a);
+        cudaFree(d_b);
+        cudaFree(d_c1);
+        cudaFree(d_c2);
+        cudaFree(d_c3);
     }
 
     std::cout << "Testing with mixed signs (n=1000):\n";
     {
         int n = 1000;
-        float *h_A = generate_mixed_signs(1000);
-        float *h_B = generate_mixed_signs(1000);
-        float *h_C1 = new float[n]();
-        float *h_C2 = new float[n]();
-        float *h_C3 = new float[n]();
+        float *h_a = GenerateMixedSigns(1000);
+        float *h_b = GenerateMixedSigns(1000);
+        float *h_c1 = new float[n]();
+        float *h_c2 = new float[n]();
+        float *h_c3 = new float[n]();
 
-        float *cpu_C1 = new float[n]();
-        float *cpu_C2 = new float[n]();
-        float *cpu_C3 = new float[n]();
+        float *cpu_c1 = new float[n]();
+        float *cpu_c2 = new float[n]();
+        float *cpu_c3 = new float[n]();
 
-        vecAdd_cpu(h_A, h_B, cpu_C1, n);
-        SAXPY_cpu(h_A, h_B, cpu_C2, 2.5f, n);
-        ReLU_cpu(h_A, cpu_C3, n);
+        VecAddCpu(h_a, h_b, cpu_c1, n);
+        SaxpyCpu(h_a, h_b, cpu_c2, 2.5f, n);
+        ReluCpu(h_a, cpu_c3, n);
 
-        float *d_A, *d_B, *d_C1, *d_C2, *d_C3;
+        float *d_a, *d_b, *d_c1, *d_c2, *d_c3;
         size_t bytes = n * sizeof(float);
-        check(cudaMalloc(&d_A, bytes));
-        check(cudaMalloc(&d_B, bytes));
-        check(cudaMalloc(&d_C1, bytes));
-        check(cudaMalloc(&d_C2, bytes));
-        check(cudaMalloc(&d_C3, bytes));
+        Check(cudaMalloc(&d_a, bytes));
+        Check(cudaMalloc(&d_b, bytes));
+        Check(cudaMalloc(&d_c1, bytes));
+        Check(cudaMalloc(&d_c2, bytes));
+        Check(cudaMalloc(&d_c3, bytes));
 
-        check(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
-        check(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_a, h_a, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
 
         int threads = 256;
         int blocks = 1 + (n - 1) / threads;
 
-        vecAdd<<<blocks, threads>>>(d_A, d_B, d_C1, n);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C1, d_C1, bytes, cudaMemcpyDeviceToHost));
+        VecAdd<<<blocks, threads>>>(d_a, d_b, d_c1, n);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c1, d_c1, bytes, cudaMemcpyDeviceToHost));
 
-        SAXPY<<<blocks, threads>>>(d_A, d_B, d_C2, n, 2.5f);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C2, d_C2, bytes, cudaMemcpyDeviceToHost));
+        SAXPY<<<blocks, threads>>>(d_a, d_b, d_c2, n, 2.5f);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c2, d_c2, bytes, cudaMemcpyDeviceToHost));
 
-        ReLU<<<blocks, threads>>>(d_A, d_C3, n);
-        check(cudaGetLastError());
-        check(cudaMemcpy(h_C3, d_C3, bytes, cudaMemcpyDeviceToHost));
+        ReLU<<<blocks, threads>>>(d_a, d_c3, n);
+        Check(cudaGetLastError());
+        Check(cudaMemcpy(h_c3, d_c3, bytes, cudaMemcpyDeviceToHost));
 
-        check(cudaDeviceSynchronize());
+        Check(cudaDeviceSynchronize());
 
-        auto res1 = compare_vectors(h_C1, cpu_C1, tol);
-        auto res2 = compare_vectors(h_C2, cpu_C2, tol);
-        auto res3 = compare_vectors(h_C3, cpu_C3, tol);
+        auto res1 = CompareVectors(h_c1, cpu_c1, tol);
+        auto res2 = CompareVectors(h_c2, cpu_c2, tol);
+        auto res3 = CompareVectors(h_c3, cpu_c3, tol);
 
-        std::cout << "  vecAdd: " << res1.message << "\n";
+        std::cout << "  VecAdd: " << res1.message << "\n";
         std::cout << "  SAXPY:  " << res2.message << "\n";
         std::cout << "  ReLU:   " << res3.message << "\n\n";
 
-        delete[] h_A;
-        delete[] h_B;
-        delete[] h_C1;
-        delete[] h_C2;
-        delete[] h_C3;
-        delete[] cpu_C1;
-        delete[] cpu_C2;
-        delete[] cpu_C3;
+        delete[] h_a;
+        delete[] h_b;
+        delete[] h_c1;
+        delete[] h_c2;
+        delete[] h_c3;
+        delete[] cpu_c1;
+        delete[] cpu_c2;
+        delete[] cpu_c3;
 
-        cudaFree(d_A);
-        cudaFree(d_B);
-        cudaFree(d_C1);
-        cudaFree(d_C2);
-        cudaFree(d_C3);
+        cudaFree(d_a);
+        cudaFree(d_b);
+        cudaFree(d_c1);
+        cudaFree(d_c2);
+        cudaFree(d_c3);
     }
 }
 
@@ -235,32 +235,32 @@ void run_performance_tests() {
         int n = sizes[i];
         std::cout << "Size: " << n << "\n";
 
-        float *h_A = generate_test_data(n, 42);
-        float *h_B = generate_test_data(n, 123);
-        float *h_C1 = new float[n]();
+        float *h_a = GenerateTestData(n, 42);
+        float *h_b = GenerateTestData(n, 123);
+        float *h_c1 = new float[n]();
         float *h_C1_ncl = new float[n]();
 
-        float *d_A, *d_B, *d_C1, *d_C1_ncl;
+        float *d_a, *d_b, *d_c1, *d_C1_ncl;
         size_t bytes = n * sizeof(float);
-        check(cudaMalloc(&d_A, bytes));
-        check(cudaMalloc(&d_B, bytes));
-        check(cudaMalloc(&d_C1, bytes));
-        check(cudaMalloc(&d_C1_ncl, bytes));
+        Check(cudaMalloc(&d_a, bytes));
+        Check(cudaMalloc(&d_b, bytes));
+        Check(cudaMalloc(&d_c1, bytes));
+        Check(cudaMalloc(&d_C1_ncl, bytes));
 
-        check(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
-        check(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_a, h_a, bytes, cudaMemcpyHostToDevice));
+        Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
 
         for (int j = 0; j < 6; j++) {
             int threads = block_sizes[j];
             int blocks = 1 + (n - 1) / threads;
             // 1. Прогрев
-            for (int w = 0; w < WARMUP_ITERS; ++w) {
-                vecAdd<<<blocks, threads>>>(d_A, d_B, d_C1, n);
-                check(cudaGetLastError());
-                check(cudaDeviceSynchronize());
-                vecAdd_ncl<<<blocks, threads>>>(d_A, d_B, d_C1, n, stride);
-                check(cudaGetLastError());
-                check(cudaDeviceSynchronize());
+            for (int w = 0; w < k_warmup_iters; ++w) {
+                VecAdd<<<blocks, threads>>>(d_a, d_b, d_c1, n);
+                Check(cudaGetLastError());
+                Check(cudaDeviceSynchronize());
+                VecAddNcl<<<blocks, threads>>>(d_a, d_b, d_c1, n, stride);
+                Check(cudaGetLastError());
+                Check(cudaDeviceSynchronize());
             }
 
             // 2. Замеры
@@ -268,73 +268,73 @@ void run_performance_tests() {
             double avg_kernel = 0, avg_kernel_ncl = 0;
             double avg_total = 0, avg_total_ncl = 0;
 
-            for (int m = 0; m < MEASURE_ITERS; ++m) {
+            for (int m = 0; m < k_measure_iters; ++m) {
                 Timer timer;
 
                 // Замер H2D
-                timer.start_timer();
-                check(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
-                check(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
-                check(cudaDeviceSynchronize());
-                avg_h2d += timer.stop_timer();
+                timer.StartTimer();
+                Check(cudaMemcpy(d_a, h_a, bytes, cudaMemcpyHostToDevice));
+                Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
+                Check(cudaDeviceSynchronize());
+                avg_h2d += timer.StopTimer();
 
                 // Замер Ядра
-                timer.start_timer();
-                vecAdd<<<blocks, threads>>>(d_A, d_B, d_C1, n);
-                check(cudaGetLastError());
-                check(cudaDeviceSynchronize());
-                avg_kernel += timer.stop_timer();
+                timer.StartTimer();
+                VecAdd<<<blocks, threads>>>(d_a, d_b, d_c1, n);
+                Check(cudaGetLastError());
+                Check(cudaDeviceSynchronize());
+                avg_kernel += timer.StopTimer();
 
                 // Замер Ядра (некоалесцированный)
-                timer.start_timer();
-                vecAdd_ncl<<<blocks, threads>>>(d_A, d_B, d_C1_ncl, n, stride);
-                check(cudaGetLastError());
-                check(cudaDeviceSynchronize());
-                avg_kernel_ncl += timer.stop_timer();
+                timer.StartTimer();
+                VecAddNcl<<<blocks, threads>>>(d_a, d_b, d_C1_ncl, n, stride);
+                Check(cudaGetLastError());
+                Check(cudaDeviceSynchronize());
+                avg_kernel_ncl += timer.StopTimer();
 
                 // Замер D2H
-                timer.start_timer();
-                check(cudaMemcpy(h_C1, d_C1, bytes, cudaMemcpyDeviceToHost));
-                check(cudaDeviceSynchronize());
-                avg_d2h += timer.stop_timer();
+                timer.StartTimer();
+                Check(cudaMemcpy(h_c1, d_c1, bytes, cudaMemcpyDeviceToHost));
+                Check(cudaDeviceSynchronize());
+                avg_d2h += timer.StopTimer();
 
                 // Замер общего времени
-                timer.start_timer();
-                check(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
-                check(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
-                vecAdd<<<blocks, threads>>>(d_A, d_B, d_C1, n);
-                check(cudaGetLastError());
-                check(cudaMemcpy(h_C1, d_C1, bytes, cudaMemcpyDeviceToHost));
-                check(cudaDeviceSynchronize());
-                avg_total += timer.stop_timer();
+                timer.StartTimer();
+                Check(cudaMemcpy(d_a, h_a, bytes, cudaMemcpyHostToDevice));
+                Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
+                VecAdd<<<blocks, threads>>>(d_a, d_b, d_c1, n);
+                Check(cudaGetLastError());
+                Check(cudaMemcpy(h_c1, d_c1, bytes, cudaMemcpyDeviceToHost));
+                Check(cudaDeviceSynchronize());
+                avg_total += timer.StopTimer();
 
                 // Замер общего времени (некоалесцированный)
-                timer.start_timer();
-                check(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
-                check(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
-                vecAdd_ncl<<<blocks, threads>>>(d_A, d_B, d_C1_ncl, n, stride);
-                check(cudaGetLastError());
-                check(cudaMemcpy(h_C1_ncl, d_C1_ncl, bytes, cudaMemcpyDeviceToHost));
-                check(cudaDeviceSynchronize());
-                avg_total_ncl += timer.stop_timer();
+                timer.StartTimer();
+                Check(cudaMemcpy(d_a, h_a, bytes, cudaMemcpyHostToDevice));
+                Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
+                VecAddNcl<<<blocks, threads>>>(d_a, d_b, d_C1_ncl, n, stride);
+                Check(cudaGetLastError());
+                Check(cudaMemcpy(h_C1_ncl, d_C1_ncl, bytes, cudaMemcpyDeviceToHost));
+                Check(cudaDeviceSynchronize());
+                avg_total_ncl += timer.StopTimer();
             }
 
             std::cout << "  Block size " << threads << ": "
-                      << "H2D = " << (avg_h2d / MEASURE_ITERS) << "ms, "
-                      << "Kernel (cl) = " << (avg_kernel / MEASURE_ITERS) << "ms, "
-                      << "Kernel (ncl) = " << (avg_kernel_ncl / MEASURE_ITERS) << "ms, "
-                      << "D2H = " << (avg_d2h / MEASURE_ITERS) << "ms, "
-                      << "Total(avg cl) = " << (avg_total / MEASURE_ITERS) << "ms, "
-                      << "Total(avg ncl) = " << (avg_total_ncl / MEASURE_ITERS) << "ms\n";
+                      << "H2D = " << (avg_h2d / k_measure_iters) << "ms, "
+                      << "Kernel (cl) = " << (avg_kernel / k_measure_iters) << "ms, "
+                      << "Kernel (ncl) = " << (avg_kernel_ncl / k_measure_iters) << "ms, "
+                      << "D2H = " << (avg_d2h / k_measure_iters) << "ms, "
+                      << "Total(avg cl) = " << (avg_total / k_measure_iters) << "ms, "
+                      << "Total(avg ncl) = " << (avg_total_ncl / k_measure_iters) << "ms\n";
         }
 
-        delete[] h_A;
-        delete[] h_B;
-        delete[] h_C1;
+        delete[] h_a;
+        delete[] h_b;
+        delete[] h_c1;
         delete[] h_C1_ncl;
-        cudaFree(d_A);
-        cudaFree(d_B);
-        cudaFree(d_C1);
+        cudaFree(d_a);
+        cudaFree(d_b);
+        cudaFree(d_c1);
         cudaFree(d_C1_ncl);
         std::cout << "\n";
     }

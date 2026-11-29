@@ -11,9 +11,9 @@ Timer::~Timer() {
     cudaEventDestroy(stop);
 };
 
-void Timer::start_timer() { cudaEventRecord(start); };
+void Timer::StartTimer() { cudaEventRecord(start); };
 
-float Timer::stop_timer() {
+float Timer::StopTimer() {
     cudaEventRecord(stop);
     cudaEventSynchronize(stop);
     float res = 0;
