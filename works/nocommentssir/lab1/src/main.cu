@@ -58,12 +58,9 @@ bool SaveData(const std::string &path, float *h_c1, float *h_c2, float *h_c3, in
 
 int ParseCommandLine(int argc, char *argv[], Config &config) {
     static struct option long_options[] = {
-        {"input", required_argument, 0, 'i'},
-        {"output", required_argument, 0, 'o'},
-        {"mode", required_argument, 0, 'm'}, // ИСПРАВЛЕНО: был optional_argument
-        {"stride", required_argument, 0, 's'},
-        {"help", no_argument, 0, 'h'},
-        {0, 0, 0, 0}};
+        {"input", required_argument, 0, 'i'}, {"output", required_argument, 0, 'o'},
+        {"mode", required_argument, 0, 'm'},  {"stride", required_argument, 0, 's'},
+        {"help", no_argument, 0, 'h'},        {0, 0, 0, 0}};
 
     int opt;
     while ((opt = getopt_long(argc, argv, "i:o:m:s:h", long_options, nullptr)) != -1) {
@@ -164,7 +161,11 @@ void CleanupMemory(float *h_a, float *h_b, float *h_c1, float *h_c2, float *h_c3
 
 int main(int argc, char *argv[]) {
     Config config;
-    ParseCommandLine(argc, argv, config);
+    int parse_result = ParseCommandLine(argc, argv, config);
+
+    if (parse_result == 0) {
+        return EXIT_OK;
+    }
 
     int n = 0;
     float k = 0.0f;
