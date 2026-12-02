@@ -174,7 +174,7 @@ int ParseCommandLine(int argc, char *argv[], Config &config) {
     }
   }
   if (optind < argc) {
-    std::cerr << "Error: unexpected positional argument\n";
+    std::cerr << "Error: unexpected positional argumen!t\n";
     return 2;
   }
   return ValidateConfig(config) ? 1 : 2;
