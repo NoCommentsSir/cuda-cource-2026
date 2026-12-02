@@ -20,4 +20,4 @@ ComparisonResult CompareVectors(float *computed, float *reference, int n,
 float *GenerateTestData(int n, int seed = 42);
 float *GenerateMixedSigns(int n);
 
-#endif // TEST_H
+#endif  // TEST_H
