@@ -23,7 +23,8 @@ void ReluCpu(float *a, float *c, int n) {
   }
 }
 
-ComparisonResult CompareVectors(float *computed, float *reference, int n, float tol) {
+ComparisonResult CompareVectors(float *computed, float *reference, int n,
+                                 float tol) {
   ComparisonResult result;
   result.passed = true;
   result.error = 0.0f;

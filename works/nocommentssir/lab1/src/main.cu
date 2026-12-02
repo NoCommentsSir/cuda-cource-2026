@@ -1,9 +1,11 @@
-#include <fstream>
 #include <getopt.h>
+
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <string>
+
 #include "kernel.cuh"
 
 enum ExitCode { EXIT_OK = 0, EXIT_RUNTIME_ERR = 1, EXIT_BAD_ARGS = 2 };

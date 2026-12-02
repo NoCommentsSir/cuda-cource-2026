@@ -42,7 +42,8 @@ __global__ void VecAddNcl(float *a, float *b, float *c, int n, int stride) {
   }
 }
 
-__global__ void SaxpyNcl(float *a, float *b, float *c, int n, float k, int stride) {
+__global__ void SaxpyNcl(float *a, float *b, float *c, int n, float k,
+                         int stride) {
   size_t tid = blockIdx.x * blockDim.x + threadIdx.x;
   size_t start = tid * stride;
   size_t end = min(start + stride, static_cast<size_t>(n));
