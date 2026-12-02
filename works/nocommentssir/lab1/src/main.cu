@@ -1,9 +1,10 @@
-#include <getopt.h>
 #include <fstream>
+#include <getopt.h>
+#include <iomanip>
 #include <iostream>
+#include <limits>
 #include <string>
 #include "kernel.cuh"
-
 
 enum ExitCode { EXIT_OK = 0, EXIT_RUNTIME_ERR = 1, EXIT_BAD_ARGS = 2 };
 
@@ -16,44 +17,76 @@ struct Config {
 
 bool GetData(const std::string &path, int &n, float &k, float *&h_a, float *&h_b) {
     std::ifstream in(path);
+
     if (!in.is_open()) {
         std::cerr << "Error: cannot open input file '" << path << "'\n";
         return false;
     }
 
-    in >> n >> k;
-    if (n <= 0) {
-        std::cerr << "Error: invalid size n in input file\n";
+    if (!(in >> n >> k) || n < 0) {
+        std::cerr << "Error: invalid input header\n";
+        return false;
+    }
+
+    if (n == 0) {
+        std::cerr << "Error: N must be positive\n";
         return false;
     }
 
     h_a = new float[n];
     h_b = new float[n];
 
-    int i = 0;
-    while (i < n && in >> h_a[i] >> h_b[i]) {
-        i++;
+    for (int i = 0; i < n; ++i) {
+        if (!(in >> h_a[i] >> h_b[i])) {
+            std::cerr << "Error: incomplete input data\n";
+            delete[] h_a;
+            delete[] h_b;
+            h_a = nullptr;
+            h_b = nullptr;
+            return false;
+        }
     }
 
-    in.close();
+    in >> std::ws;
+
+    if (!in.eof()) {
+        std::cerr << "Error: unexpected data after input arrays\n";
+        delete[] h_a;
+        delete[] h_b;
+        h_a = nullptr;
+        h_b = nullptr;
+        return false;
+    }
+
     return true;
 }
 
 bool SaveData(const std::string &path, float *h_c1, float *h_c2, float *h_c3, int n) {
     std::ofstream out(path);
+
     if (!out.is_open()) {
-        std::cerr << "Error: cannot open output file '" << path << "' for writing\n";
+        std::cerr << "Error: cannot open output file '" << path << "'\n";
         return false;
     }
 
-    for (int i = 0; i < n; i++) {
+    out << std::setprecision(9);
+
+    for (int i = 0; i < n; ++i) {
         out << h_c1[i] << " " << h_c2[i] << " " << h_c3[i] << "\n";
+
         if (!out.good()) {
-            std::cerr << "Error: write failed for '" << path << "'\n";
+            std::cerr << "Error: write failed\n";
             return false;
         }
     }
+
     out.close();
+
+    if (!out) {
+        std::cerr << "Error: failed to close output file\n";
+        return false;
+    }
+
     return true;
 }
 
@@ -75,9 +108,22 @@ int ParseCommandLine(int argc, char *argv[], Config &config) {
         case 'm':
             config.work_mode = optarg;
             break;
-        case 's':
-            config.stride = std::atoi(optarg);
+        case 's': {
+            try {
+                size_t pos = 0;
+                int value = std::stoi(optarg, &pos);
+
+                if (pos != std::string(optarg).size() || value < 1) {
+                    return 2;
+                }
+
+                config.stride = value;
+            } catch (...) {
+                std::cerr << "Error: invalid stride\n";
+                return 2;
+            }
             break;
+        }
         case 'h':
             std::cout << "Usage: " << argv[0] << " [options]\n"
                       << "Options:\n"
@@ -116,7 +162,15 @@ void ExecuteKernels(const Config &config, int n, float k, float *d_a, float *d_b
                     float *d_c2, float *d_c3, float *h_c1, float *h_c2, float *h_c3) {
     size_t bytes = n * sizeof(float);
     int threads = 256;
-    int blocks = (n + threads - 1) / threads;
+
+    int blocks;
+
+    if (config.work_mode == "coalesced") {
+        blocks = (n + threads - 1) / threads;
+    } else {
+        int total_threads = (n + config.stride - 1) / config.stride;
+        blocks = (total_threads + threads - 1) / threads;
+    }
 
     if (config.work_mode == "coalesced") {
         VecAdd<<<blocks, threads>>>(d_a, d_b, d_c1, n);
@@ -168,16 +222,16 @@ int main(int argc, char *argv[]) {
         return EXIT_OK;
     }
 
+    if (parse_result == 2) {
+        return EXIT_BAD_ARGS;
+    }
+
     int n = 0;
     float k = 0.0f;
     float *h_a = nullptr;
     float *h_b = nullptr;
 
     if (!GetData(config.input_path, n, k, h_a, h_b)) {
-        return EXIT_BAD_ARGS;
-    }
-
-    if (parse_result == 2) {
         return EXIT_BAD_ARGS;
     }
 

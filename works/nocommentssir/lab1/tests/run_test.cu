@@ -6,11 +6,10 @@
 #include "test.cuh"
 #include "timer.cuh"
 
-
-constexpr int kWarmupIters = 5;
-constexpr int kMeasureIters = 5;
-constexpr int kTestStride = 2;
-constexpr float kTolerance = 1e-5f;
+constexpr int warmup_iters = 5;
+constexpr int measure_iters = 5;
+constexpr int test_stride = 2;
+constexpr float tolerance = 1e-5f;
 
 struct PerformanceStats {
     double h2d = 0.0;
@@ -53,13 +52,13 @@ void ExecuteCoalesced(float *a, float *b, float *c1, float *c2, float *c3, int n
 
 void ExecuteNonCoalesced(float *a, float *b, float *c1, float *c2, float *c3, int n, int blocks,
                          int threads) {
-    VecAddNcl<<<blocks, threads>>>(a, b, c1, n, kTestStride);
+    VecAddNcl<<<blocks, threads>>>(a, b, c1, n, test_stride);
     Check(cudaGetLastError());
 
-    SaxpyNcl<<<blocks, threads>>>(a, b, c2, n, 2.5f, kTestStride);
+    SaxpyNcl<<<blocks, threads>>>(a, b, c2, n, 2.5f, test_stride);
     Check(cudaGetLastError());
 
-    ReluNcl<<<blocks, threads>>>(a, c3, n, kTestStride);
+    ReluNcl<<<blocks, threads>>>(a, c3, n, test_stride);
     Check(cudaGetLastError());
 
     Check(cudaDeviceSynchronize());
@@ -135,7 +134,7 @@ bool RunSingleCorrectnessTest(float *h_a, float *h_b, int n, float tol) {
 
     constexpr int threads = 256;
     int blocks = (n + threads - 1) / threads;
-    int blocks_ncl = (n + kTestStride * threads - 1) / (kTestStride * threads);
+    int blocks_ncl = (n + test_stride * threads - 1) / (test_stride * threads);
 
     bool success = true;
 
@@ -199,14 +198,14 @@ bool RunCorrectnessTests() {
     std::cout << "1) Non-zeros test.\n";
 
     for (int n : sizes) {
-        success &= RunGeneratedTest(n, kTolerance);
+        success &= RunGeneratedTest(n, tolerance);
     }
 
     std::cout << "\n2) Zeros test.\n";
-    success &= RunZeroTest(1000, kTolerance);
+    success &= RunZeroTest(1000, tolerance);
 
     std::cout << "\n3) Mixed signs test.\n";
-    success &= RunGeneratedTest(1000, kTolerance, true);
+    success &= RunGeneratedTest(1000, tolerance, true);
 
     std::cout << "\nCorrectness result: " << (success ? "PASS" : "FAIL") << "\n";
 
@@ -215,7 +214,7 @@ bool RunCorrectnessTests() {
 
 void WarmupKernels(float *a, float *b, float *c1, float *c1_ncl, int n, int blocks, int blocks_ncl,
                    int threads, int stride) {
-    for (int i = 0; i < kWarmupIters; ++i) {
+    for (int i = 0; i < warmup_iters; ++i) {
         VecAdd<<<blocks, threads>>>(a, b, c1, n);
         Check(cudaGetLastError());
 
@@ -275,7 +274,7 @@ void MeasureIteration(float *h_a, float *h_b, float *h_c1, float *h_c1_ncl, floa
 }
 
 void PrintPerformanceStats(const PerformanceStats &stats, int threads) {
-    const double count = kMeasureIters;
+    const double count = measure_iters;
 
     std::cout << "  Block size " << threads << ": "
               << "H2D = " << stats.h2d / count << "ms, "
@@ -296,7 +295,7 @@ void RunBlockPerformanceTest(float *h_a, float *h_b, float *h_c1, float *h_c1_nc
 
     PerformanceStats stats;
 
-    for (int i = 0; i < kMeasureIters; ++i) {
+    for (int i = 0; i < measure_iters; ++i) {
         MeasureIteration(h_a, h_b, h_c1, h_c1_ncl, d_a, d_b, d_c1, d_c1_ncl, n, blocks, blocks_ncl,
                          threads, stride, stats);
     }

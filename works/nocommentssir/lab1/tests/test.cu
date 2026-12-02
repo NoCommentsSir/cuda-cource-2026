@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+
 #include "test.cuh"
 
 void VecAddCpu(float *a, float *b, float *c, int n) {

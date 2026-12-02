@@ -15,4 +15,4 @@ class Timer {
   float StopTimer();
 };
 
-#endif // TIMER_H
+#endif  // TIMER_H

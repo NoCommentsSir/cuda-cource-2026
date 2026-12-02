@@ -1,4 +1,5 @@
 #include <iostream>
+
 #include "timer.cuh"
 
 Timer::Timer() {
