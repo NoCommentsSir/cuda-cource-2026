@@ -1,8 +1,9 @@
-#include "kernel.cuh"
-#include <fstream>
 #include <getopt.h>
+#include <fstream>
 #include <iostream>
 #include <string>
+#include "kernel.cuh"
+
 
 enum ExitCode { EXIT_OK = 0, EXIT_RUNTIME_ERR = 1, EXIT_BAD_ARGS = 2 };
 
@@ -82,7 +83,7 @@ int ParseCommandLine(int argc, char *argv[], Config &config) {
                       << "Options:\n"
                       << "  --input, -i <file>   Input file path\n"
                       << "  --output, -o <file>  Output file path\n"
-                      << "  --mode, -m <mode>    Work mode: coalesced or non-coalesced (default: "
+                      << "  --mode, -m <mode>    Work mode: coalesced or noncoalesced (default: "
                          "coalesced)\n"
                       << "  --stride, -s <N>     Stride value (default: 2)\n"
                       << "  --help, -h           Show this help message\n";
@@ -98,8 +99,8 @@ int ParseCommandLine(int argc, char *argv[], Config &config) {
         return 2;
     }
 
-    if (config.work_mode != "coalesced" && config.work_mode != "non-coalesced") {
-        std::cerr << "Error: mode must be 'coalesced' or 'non-coalesced'\n";
+    if (config.work_mode != "coalesced" && config.work_mode != "noncoalesced") {
+        std::cerr << "Error: mode must be 'coalesced' or 'noncoalesced'\n";
         return 2;
     }
 
@@ -173,6 +174,10 @@ int main(int argc, char *argv[]) {
     float *h_b = nullptr;
 
     if (!GetData(config.input_path, n, k, h_a, h_b)) {
+        return EXIT_BAD_ARGS;
+    }
+
+    if (parse_result == 2) {
         return EXIT_BAD_ARGS;
     }
 

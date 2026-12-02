@@ -4,10 +4,10 @@
 #include <string>
 
 struct ComparisonResult {
-    bool passed;
-    float error;
-    int error_count;
-    std::string message;
+  bool passed;
+  float error;
+  int error_count;
+  std::string message;
 };
 
 void VecAddCpu(float *a, float *b, float *c, int n);

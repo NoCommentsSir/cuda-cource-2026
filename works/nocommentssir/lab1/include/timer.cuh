@@ -4,15 +4,15 @@
 #include <cuda_runtime.h>
 
 class Timer {
-  private:
-    cudaEvent_t start, stop;
+ private:
+  cudaEvent_t start, stop;
 
-  public:
-    Timer();
-    ~Timer();
+ public:
+  Timer();
+  ~Timer();
 
-    void StartTimer();
-    float StopTimer();
+  void StartTimer();
+  float StopTimer();
 };
 
 #endif // TIMER_H

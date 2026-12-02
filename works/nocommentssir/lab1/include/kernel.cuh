@@ -1,9 +1,9 @@
 #ifndef KERNEL_H
 #define KERNEL_H
 
+#include <cuda_runtime.h>
 #include <cstdio>
 #include <cstdlib>
-#include <cuda_runtime.h>
 
 void Check(cudaError_t err);
 

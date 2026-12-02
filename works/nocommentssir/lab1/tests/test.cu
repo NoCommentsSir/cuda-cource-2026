@@ -1,8 +1,8 @@
-#include "test.cuh"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include "test.cuh"
 
 void VecAddCpu(float *a, float *b, float *c, int n) {
     for (int i = 0; i < n; ++i) {
@@ -12,7 +12,7 @@ void VecAddCpu(float *a, float *b, float *c, int n) {
 
 void SaxpyCpu(float *a, float *b, float *c, int n, float k) {
     for (int i = 0; i < n; ++i) {
-        c[i] = k * a[i] + b[i];
+        c[i] = std::fma(k, a[i], b[i]);
     }
 }
 
@@ -30,6 +30,13 @@ ComparisonResult CompareVectors(float *computed, float *reference, int n, float 
     result.message = "";
 
     for (int i = 0; i < n; ++i) {
+        if (!std::isfinite(computed[i]) || !std::isfinite(reference[i])) {
+            result.passed = false;
+            result.error_count++;
+            result.error = INFINITY;
+            continue;
+        }
+
         float err = std::abs(computed[i] - reference[i]);
         if (err > result.error) {
             result.error = err;

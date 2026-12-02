@@ -1,5 +1,5 @@
-#include "timer.cuh"
 #include <iostream>
+#include "timer.cuh"
 
 Timer::Timer() {
     cudaEventCreate(&start);
