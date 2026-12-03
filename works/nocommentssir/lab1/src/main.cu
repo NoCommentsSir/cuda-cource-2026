@@ -96,13 +96,13 @@ bool SaveData(const std::string &path, float *h_c1, float *h_c2, float *h_c3,
 
 void PrintHelp(const char *program_name) {
   std::cout << "Usage: " << program_name << " [options]\n"
-        << "Options:\n"
-        << "  --input, -i <file>   Input file path\n"
-        << "  --output, -o <file>  Output file path\n"
-        << "  --mode, -m <mode>  Work mode: coalesced or noncoalesced "
-         "(default: coalesced)\n"
-        << "  --stride, -s <N>   Stride value (default: 2)\n"
-        << "  --help, -h       Show this help message\n";
+            << "Options:\n"
+            << "  --input, -i <file>   Input file path\n"
+            << "  --output, -o <file>  Output file path\n"
+            << "  --mode, -m <mode>  Work mode: coalesced or noncoalesced "
+               "(default: coalesced)\n"
+            << "  --stride, -s <N>   Stride value (default: 2)\n"
+            << "  --help, -h       Show this help message\n";
 }
 
 bool ValidateConfig(const Config &config) {
@@ -111,8 +111,7 @@ bool ValidateConfig(const Config &config) {
     return false;
   }
 
-  if (config.work_mode != "coalesced" &&
-    config.work_mode != "noncoalesced") {
+  if (config.work_mode != "coalesced" && config.work_mode != "noncoalesced") {
     std::cerr << "Error: mode must be 'coalesced' or 'noncoalesced'\n";
     return false;
   }
@@ -127,52 +126,51 @@ bool ValidateConfig(const Config &config) {
 
 int ParseCommandLine(int argc, char *argv[], Config &config) {
   static const struct option long_options[] = {
-    {"input", required_argument, nullptr, 'i'},
-    {"output", required_argument, nullptr, 'o'},
-    {"mode", required_argument, nullptr, 'm'},
-    {"stride", required_argument, nullptr, 's'},
-    {"help", no_argument, nullptr, 'h'},
-    {nullptr, 0, nullptr, 0}
-  };
+      {"input", required_argument, nullptr, 'i'},
+      {"output", required_argument, nullptr, 'o'},
+      {"mode", required_argument, nullptr, 'm'},
+      {"stride", required_argument, nullptr, 's'},
+      {"help", no_argument, nullptr, 'h'},
+      {nullptr, 0, nullptr, 0}};
 
   opterr = 0;
   optind = 1;
   int opt;
 
-  while ((opt = getopt_long(argc, argv, "i:o:m:s:h",
-                long_options, nullptr)) != -1) {
+  while ((opt = getopt_long(argc, argv, "i:o:m:s:h", long_options, nullptr)) !=
+         -1) {
     switch (opt) {
-      case 'i':
-        config.input_path = optarg;
-        break;
-      case 'o':
-        config.output_path = optarg;
-        break;
-      case 'm':
-        config.work_mode = optarg;
-        break;
-      case 's': {
-        try {
-          size_t pos = 0;
-          int value = std::stoi(optarg, &pos);
+    case 'i':
+      config.input_path = optarg;
+      break;
+    case 'o':
+      config.output_path = optarg;
+      break;
+    case 'm':
+      config.work_mode = optarg;
+      break;
+    case 's': {
+      try {
+        size_t pos = 0;
+        int value = std::stoi(optarg, &pos);
 
-          if (pos != std::string(optarg).size() || value < 1) {
-            std::cerr << "Error: invalid stride\n";
-            return 2;
-          }
-          config.stride = value;
-        } catch (const std::exception &) {
+        if (pos != std::string(optarg).size() || value < 1) {
           std::cerr << "Error: invalid stride\n";
           return 2;
         }
-        break;
-      }
-      case 'h':
-        PrintHelp(argv[0]);
-        return 0;
-      default:
-        std::cerr << "Error: invalid command-line argument\n";
+        config.stride = value;
+      } catch (const std::exception &) {
+        std::cerr << "Error: invalid stride\n";
         return 2;
+      }
+      break;
+    }
+    case 'h':
+      PrintHelp(argv[0]);
+      return 0;
+    default:
+      std::cerr << "Error: invalid command-line argument\n";
+      return 2;
     }
   }
   if (optind < argc) {
@@ -182,8 +180,9 @@ int ParseCommandLine(int argc, char *argv[], Config &config) {
   return ValidateConfig(config) ? 1 : 2;
 }
 
-void ExecuteKernels(const Config &config, int n, float k, float *d_a, float *d_b, float *d_c1,
-          float *d_c2, float *d_c3, float *h_c1, float *h_c2, float *h_c3) {
+void ExecuteKernels(const Config &config, int n, float k, float *d_a,
+                    float *d_b, float *d_c1, float *d_c2, float *d_c3,
+                    float *h_c1, float *h_c2, float *h_c3) {
   size_t bytes = n * sizeof(float);
   int threads = 256;
 
@@ -224,8 +223,9 @@ void ExecuteKernels(const Config &config, int n, float k, float *d_a, float *d_b
   Check(cudaDeviceSynchronize());
 }
 
-void CleanupMemory(float *h_a, float *h_b, float *h_c1, float *h_c2, float *h_c3, float *d_a,
-           float *d_b, float *d_c1, float *d_c2, float *d_c3) {
+void CleanupMemory(float *h_a, float *h_b, float *h_c1, float *h_c2,
+                   float *h_c3, float *d_a, float *d_b, float *d_c1,
+                   float *d_c2, float *d_c3) {
   delete[] h_a;
   delete[] h_b;
   delete[] h_c1;
