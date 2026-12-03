@@ -171,12 +171,12 @@ int ParseCommandLine(int argc, char *argv[], Config &config) {
       default:
         std::cerr << "Error: invalid command-line argument\n";
         return 2;
-      }
     }
-    if (optind < argc) {
-      std::cerr << "Error: unexpected positional argumen!t\n";
-      return 2;
-    }
+  }
+  if (optind < argc) {
+    std::cerr << "Error: unexpected positional argumen!t\n";
+    return 2;
+  }
   return ValidateConfig(config) ? 1 : 2;
 }
 
