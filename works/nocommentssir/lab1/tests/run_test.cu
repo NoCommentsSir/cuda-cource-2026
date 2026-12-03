@@ -20,7 +20,8 @@ struct PerformanceStats {
   double total_ncl = 0.0;
 };
 
-void PrepareReference(float *a, float *b, float *c1, float *c2, float *c3, int n) {
+void PrepareReference(float *a, float *b, float *c1, float *c2, float *c3,
+                      int n) {
   VecAddCpu(a, b, c1, n);
   SaxpyCpu(a, b, c2, n, 2.5f);
   ReluCpu(a, c3, n);

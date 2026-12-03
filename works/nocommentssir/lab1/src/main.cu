@@ -17,7 +17,8 @@ struct Config {
   int stride = 2;
 };
 
-bool GetData(const std::string &path, int &n, float &k, float *&h_a, float *&h_b) {
+bool GetData(const std::string &path, int &n, float &k, float *&h_a,
+             float *&h_b) {
   std::ifstream in(path);
 
   if (!in.is_open()) {
