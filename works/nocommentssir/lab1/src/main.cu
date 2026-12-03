@@ -140,43 +140,43 @@ int ParseCommandLine(int argc, char *argv[], Config &config) {
   while ((opt = getopt_long(argc, argv, "i:o:m:s:h", long_options, nullptr)) !=
          -1) {
     switch (opt) {
-    case 'i':
-      config.input_path = optarg;
-      break;
-    case 'o':
-      config.output_path = optarg;
-      break;
-    case 'm':
-      config.work_mode = optarg;
-      break;
-    case 's': {
-      try {
-        size_t pos = 0;
-        int value = std::stoi(optarg, &pos);
+      case 'i':
+        config.input_path = optarg;
+        break;
+      case 'o':
+        config.output_path = optarg;
+        break;
+      case 'm':
+        config.work_mode = optarg;
+        break;
+      case 's': {
+        try {
+          size_t pos = 0;
+          int value = std::stoi(optarg, &pos);
 
-        if (pos != std::string(optarg).size() || value < 1) {
+          if (pos != std::string(optarg).size() || value < 1) {
+            std::cerr << "Error: invalid stride\n";
+            return 2;
+          }
+          config.stride = value;
+        } catch (const std::exception &) {
           std::cerr << "Error: invalid stride\n";
           return 2;
         }
-        config.stride = value;
-      } catch (const std::exception &) {
-        std::cerr << "Error: invalid stride\n";
+        break;
+      }
+      case 'h':
+        PrintHelp(argv[0]);
+        return 0;
+      default:
+        std::cerr << "Error: invalid command-line argument\n";
         return 2;
       }
-      break;
     }
-    case 'h':
-      PrintHelp(argv[0]);
-      return 0;
-    default:
-      std::cerr << "Error: invalid command-line argument\n";
+    if (optind < argc) {
+      std::cerr << "Error: unexpected positional argumen!t\n";
       return 2;
     }
-  }
-  if (optind < argc) {
-    std::cerr << "Error: unexpected positional argumen!t\n";
-    return 2;
-  }
   return ValidateConfig(config) ? 1 : 2;
 }
 
