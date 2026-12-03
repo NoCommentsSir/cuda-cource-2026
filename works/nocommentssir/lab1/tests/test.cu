@@ -53,7 +53,7 @@ ComparisonResult CompareVectors(float *computed, float *reference, int n,
     result.message = "PASSED (error = " + std::to_string(result.error) + ")";
   } else {
     result.message = "FAILED (errors = " + std::to_string(result.error_count) +
-             ", max_error = " + std::to_string(result.error) + ")";
+                     ", max_error = " + std::to_string(result.error) + ")";
   }
 
   return result;

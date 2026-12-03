@@ -37,8 +37,8 @@ void InitializeOutputs(float *c1, float *c2, float *c3, int n) {
   Check(cudaMemcpy(c3, initial.data(), bytes, cudaMemcpyHostToDevice));
 }
 
-void ExecuteCoalesced(float *a, float *b, float *c1, float *c2, float *c3, int n, int blocks,
-            int threads) {
+void ExecuteCoalesced(float *a, float *b, float *c1, float *c2, float *c3,
+                      int n, int blocks, int threads) {
   VecAdd<<<blocks, threads>>>(a, b, c1, n);
   Check(cudaGetLastError());
 
@@ -51,8 +51,8 @@ void ExecuteCoalesced(float *a, float *b, float *c1, float *c2, float *c3, int n
   Check(cudaDeviceSynchronize());
 }
 
-void ExecuteNonCoalesced(float *a, float *b, float *c1, float *c2, float *c3, int n, int blocks,
-             int threads) {
+void ExecuteNonCoalesced(float *a, float *b, float *c1, float *c2, float *c3,
+                         = int threads) {
   VecAddNcl<<<blocks, threads>>>(a, b, c1, n, test_stride);
   Check(cudaGetLastError());
 
@@ -65,34 +65,35 @@ void ExecuteNonCoalesced(float *a, float *b, float *c1, float *c2, float *c3, in
   Check(cudaDeviceSynchronize());
 }
 
-void CopyResults(float *h_c1, float *h_c2, float *h_c3, float *d_c1, float *d_c2, float *d_c3,
-         size_t bytes) {
+void CopyResults(float *h_c1, float *h_c2, float *h_c3, float *d_c1,
+                 float *d_c2, float *d_c3, size_t bytes) {
   Check(cudaMemcpy(h_c1, d_c1, bytes, cudaMemcpyDeviceToHost));
   Check(cudaMemcpy(h_c2, d_c2, bytes, cudaMemcpyDeviceToHost));
   Check(cudaMemcpy(h_c3, d_c3, bytes, cudaMemcpyDeviceToHost));
 }
 
-bool CompareResults(const char *mode, float *h_c1, float *h_c2, float *h_c3, float *cpu_c1,
-          float *cpu_c2, float *cpu_c3, int n, float tol) {
+bool CompareResults(const char *mode, float *h_c1, float *h_c2, float *h_c3,
+                    float *cpu_c1, float *cpu_c2, float *cpu_c3, int n,
+                    float tol) {
   auto res1 = CompareVectors(h_c1, cpu_c1, n, tol);
   auto res2 = CompareVectors(h_c2, cpu_c2, n, tol);
   auto res3 = CompareVectors(h_c3, cpu_c3, n, tol);
 
   std::cout << "  [" << mode << "]\n"
-        << "  VecAdd: " << res1.message << "\n"
-        << "  SAXPY:  " << res2.message << "\n"
-        << "  ReLU:   " << res3.message << "\n";
+            << "  VecAdd: " << res1.message << "\n"
+            << "  SAXPY:  " << res2.message << "\n"
+            << "  ReLU:   " << res3.message << "\n";
 
   // CompareVectors must provide a reliable success indicator.
   // Here the message is assumed to contain PASS on success.
   return res1.message.find("PASS") != std::string::npos &&
-       res2.message.find("PASS") != std::string::npos &&
-       res3.message.find("PASS") != std::string::npos;
+         res2.message.find("PASS") != std::string::npos &&
+         res3.message.find("PASS") != std::string::npos;
 }
 
-void FreeCorrectnessMemory(float *h_c1, float *h_c2, float *h_c3, float *cpu_c1, float *cpu_c2,
-               float *cpu_c3, float *d_a, float *d_b, float *d_c1, float *d_c2,
-               float *d_c3) {
+void FreeCorrectnessMemory(float *h_c1, float *h_c2, float *h_c3, float *cpu_c1,
+                           float *cpu_c2, float *cpu_c3, float *d_a, float *d_b,
+                           float *d_c1, float *d_c2, float *d_c3) {
   delete[] h_c1;
   delete[] h_c2;
   delete[] h_c3;
@@ -143,7 +144,8 @@ bool RunSingleCorrectnessTest(float *h_a, float *h_b, int n, float tol) {
   ExecuteCoalesced(d_a, d_b, d_c1, d_c2, d_c3, n, blocks, threads);
   CopyResults(h_c1, h_c2, h_c3, d_c1, d_c2, d_c3, bytes);
 
-  success &= CompareResults("Coalesced", h_c1, h_c2, h_c3, cpu_c1, cpu_c2, cpu_c3, n, tol);
+  success &= CompareResults("Coalesced", h_c1, h_c2, h_c3, cpu_c1, cpu_c2,
+                            cpu_c3, n, tol);
 
   InitializeOutputs(d_c1, d_c2, d_c3, n);
   ExecuteNonCoalesced(d_a, d_b, d_c1, d_c2, d_c3, n, blocks_ncl, threads);
@@ -158,9 +160,11 @@ bool RunSingleCorrectnessTest(float *h_a, float *h_b, int n, float tol) {
 
   std::cout << "  Untouched elements: " << untouched << " / " << n << "\n";
 
-  success &= CompareResults("Noncoalesced", h_c1, h_c2, h_c3, cpu_c1, cpu_c2, cpu_c3, n, tol);
+  success &= CompareResults("Noncoalesced", h_c1, h_c2, h_c3, cpu_c1, cpu_c2,
+                            cpu_c3, n, tol);
 
-  FreeCorrectnessMemory(h_c1, h_c2, h_c3, cpu_c1, cpu_c2, cpu_c3, d_a, d_b, d_c1, d_c2, d_c3);
+  FreeCorrectnessMemory(h_c1, h_c2, h_c3, cpu_c1, cpu_c2, cpu_c3, d_a, d_b,
+                        d_c1, d_c2, d_c3);
 
   return success;
 }
@@ -213,8 +217,8 @@ bool RunCorrectnessTests() {
   return success;
 }
 
-void WarmupKernels(float *a, float *b, float *c1, float *c1_ncl, int n, int blocks, int blocks_ncl,
-           int threads, int stride) {
+void WarmupKernels(float *a, float *b, float *c1, float *c1_ncl, int n,
+                   int blocks, int blocks_ncl, int threads, int stride) {
   for (int i = 0; i < warmup_iters; ++i) {
     VecAdd<<<blocks, threads>>>(a, b, c1, n);
     Check(cudaGetLastError());
@@ -226,9 +230,10 @@ void WarmupKernels(float *a, float *b, float *c1, float *c1_ncl, int n, int bloc
   }
 }
 
-void MeasureIteration(float *h_a, float *h_b, float *h_c1, float *h_c1_ncl, float *d_a, float *d_b,
-            float *d_c1, float *d_c1_ncl, int n, int blocks, int blocks_ncl, int threads,
-            int stride, PerformanceStats &stats) {
+void MeasureIteration(float *h_a, float *h_b, float *h_c1, float *h_c1_ncl,
+                      float *d_a, float *d_b, float *d_c1, float *d_c1_ncl,
+                      int n, int blocks, int blocks_ncl, int threads,
+                      int stride, PerformanceStats &stats) {
   size_t bytes = static_cast<size_t>(n) * sizeof(float);
   Timer timer;
 
@@ -278,33 +283,36 @@ void PrintPerformanceStats(const PerformanceStats &stats, int threads) {
   const double count = measure_iters;
 
   std::cout << "  Block size " << threads << ": "
-        << "H2D = " << stats.h2d / count << "ms, "
-        << "Kernel (cl) = " << stats.kernel / count << "ms, "
-        << "Kernel (ncl) = " << stats.kernel_ncl / count << "ms, "
-        << "D2H = " << stats.d2h / count << "ms, "
-        << "Total(avg cl) = " << stats.total / count << "ms, "
-        << "Total(avg ncl) = " << stats.total_ncl / count << "ms\n";
+            << "H2D = " << stats.h2d / count << "ms, "
+            << "Kernel (cl) = " << stats.kernel / count << "ms, "
+            << "Kernel (ncl) = " << stats.kernel_ncl / count << "ms, "
+            << "D2H = " << stats.d2h / count << "ms, "
+            << "Total(avg cl) = " << stats.total / count << "ms, "
+            << "Total(avg ncl) = " << stats.total_ncl / count << "ms\n";
 }
 
-void RunBlockPerformanceTest(float *h_a, float *h_b, float *h_c1, float *h_c1_ncl, float *d_a,
-               float *d_b, float *d_c1, float *d_c1_ncl, int n, int threads,
-               int stride) {
+void RunBlockPerformanceTest(float *h_a, float *h_b, float *h_c1,
+                             float *h_c1_ncl, float *d_a, float *d_b,
+                             float *d_c1, float *d_c1_ncl, int n, int threads,
+                             int stride) {
   int blocks = (n + threads - 1) / threads;
   int blocks_ncl = (n + stride * threads - 1) / (stride * threads);
 
-  WarmupKernels(d_a, d_b, d_c1, d_c1_ncl, n, blocks, blocks_ncl, threads, stride);
+  WarmupKernels(d_a, d_b, d_c1, d_c1_ncl, n, blocks, blocks_ncl, threads,
+                stride);
 
   PerformanceStats stats;
 
   for (int i = 0; i < measure_iters; ++i) {
-    MeasureIteration(h_a, h_b, h_c1, h_c1_ncl, d_a, d_b, d_c1, d_c1_ncl, n, blocks, blocks_ncl,
-             threads, stride, stats);
+    MeasureIteration(h_a, h_b, h_c1, h_c1_ncl, d_a, d_b, d_c1, d_c1_ncl, n,
+                     blocks, blocks_ncl, threads, stride, stats);
   }
 
   PrintPerformanceStats(stats, threads);
 }
 
-void RunSizePerformanceTest(int n, const int *block_sizes, int block_count, int stride) {
+void RunSizePerformanceTest(int n, const int *block_sizes, int block_count,
+                            int stride) {
   std::cout << "Size: " << n << "\n";
 
   float *h_a = GenerateTestData(n, 42);
@@ -324,8 +332,8 @@ void RunSizePerformanceTest(int n, const int *block_sizes, int block_count, int 
   Check(cudaMemcpy(d_b, h_b, bytes, cudaMemcpyHostToDevice));
 
   for (int i = 0; i < block_count; ++i) {
-    RunBlockPerformanceTest(h_a, h_b, h_c1, h_c1_ncl, d_a, d_b, d_c1, d_c1_ncl, n,
-                block_sizes[i], stride);
+    RunBlockPerformanceTest(h_a, h_b, h_c1, h_c1_ncl, d_a, d_b, d_c1, d_c1_ncl,
+                            n, block_sizes[i], stride);
   }
 
   delete[] h_a;
@@ -342,7 +350,8 @@ void RunSizePerformanceTest(int n, const int *block_sizes, int block_count, int 
 }
 
 void RunPerformanceTests() {
-  constexpr int sizes[] = {1000, 10000, 100000, 500000, 1000000, 5000000, 10000000, 20000000};
+  constexpr int sizes[] = {1000,    10000,   100000,   500000,
+                           1000000, 5000000, 10000000, 20000000};
 
   constexpr int block_sizes[] = {32, 64, 128, 256, 512, 1024};
   constexpr int stride = 8;
@@ -350,8 +359,8 @@ void RunPerformanceTests() {
   std::cout << "\n=== PERFORMANCE TESTS ===\n\n";
 
   for (int n : sizes) {
-    RunSizePerformanceTest(n, block_sizes, sizeof(block_sizes) / sizeof(block_sizes[0]),
-                 stride);
+    RunSizePerformanceTest(
+        n, block_sizes, sizeof(block_sizes) / sizeof(block_sizes[0]), stride);
   }
 }
 

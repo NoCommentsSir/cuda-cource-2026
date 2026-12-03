@@ -64,7 +64,8 @@ bool GetData(const std::string &path, int &n, float &k, float *&h_a,
   return true;
 }
 
-bool SaveData(const std::string &path, float *h_c1, float *h_c2, float *h_c3, int n) {
+bool SaveData(const std::string &path, float *h_c1, float *h_c2, float *h_c3,
+              int n) {
   std::ofstream out(path);
 
   if (!out.is_open()) {
