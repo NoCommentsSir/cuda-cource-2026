@@ -1,4 +1,4 @@
-# Lab 1: Vector Operations and Activations — Векторные операции и активации
+# Lab 1: Matrix Multiplication
 
 ## Описание
 
