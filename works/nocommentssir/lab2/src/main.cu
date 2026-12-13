@@ -18,54 +18,61 @@ struct Config {
   int tile_dim = 32;
 };
 
-bool GetData(const std::string &path, int &m, int &k, int &n, float *&h_a,
-             float *&h_b) {
+bool ReadMatrix(std::ifstream &in, float *data, size_t size,
+                const char *name) {
+  for (size_t i = 0; i < size; ++i) {
+    if (!(in >> data[i])) {
+      std::cerr << "Error: incomplete data for matrix "
+                << name << '\n';
+      return false;
+    }
+  }
+
+  return true;
+}
+
+void FreeMatrices(float *&h_a, float *&h_b) {
+  delete[] h_a;
+  delete[] h_b;
+
   h_a = nullptr;
   h_b = nullptr;
+}
+
+bool GetData(const std::string &path, int &m, int &k, int &n,
+             float *&h_a, float *&h_b) {
+  h_a = nullptr;
+  h_b = nullptr;
+
   std::ifstream in(path);
 
   if (!in.is_open()) {
     std::cerr << "Error: cannot open input file '" << path << "'\n";
     return false;
   }
+
   if (!(in >> m >> k >> n) || n <= 0 || k <= 0 || m <= 0) {
     std::cerr << "Error: invalid input header\n";
     return false;
   }
-  size_t size_a = static_cast<size_t>(m) * k;
-  size_t size_b = k * static_cast<size_t>(n);
+
+  const size_t size_a = static_cast<size_t>(m) * k;
+  const size_t size_b = static_cast<size_t>(k) * n;
+
   h_a = new float[size_a];
   h_b = new float[size_b];
 
-  for (size_t i = 0; i < size_a; ++i) {
-    if (!(in >> h_a[i])) {
-      std::cerr << "Error: incomplete data for matrix A\n";
-      delete[] h_a;
-      delete[] h_b;
-      h_a = nullptr;
-      h_b = nullptr;
-      return false;
-    }
-  }
-
-  for (size_t i = 0; i < size_b; ++i) {
-    if (!(in >> h_b[i])) {
-      std::cerr << "Error: incomplete data for matrix B\n";
-      delete[] h_a;
-      delete[] h_b;
-      h_a = nullptr;
-      h_b = nullptr;
-      return false;
-    }
+  if (!ReadMatrix(in, h_a, size_a, "A") ||
+      !ReadMatrix(in, h_b, size_b, "B")) {
+    FreeMatrices(h_a, h_b);
+    return false;
   }
 
   in >> std::ws;
+
   if (!in.eof()) {
-    std::cerr << "Error: unexpected data after input arrays\n";
-    delete[] h_a;
-    delete[] h_b;
-    h_a = nullptr;
-    h_b = nullptr;
+    std::cerr << "Error: unexpected data after input matrices\n";
+    FreeMatrices(h_a, h_b);
     return false;
   }
 

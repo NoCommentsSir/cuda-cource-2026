@@ -1,7 +1,9 @@
 #include "kernel.cuh"
 
 void Check(cudaError_t status) {
-  if (status == cudaSuccess) return;
+  if (status == cudaSuccess) {
+    return;
+  }
   std::fprintf(stderr, "%s\n", cudaGetErrorString(status));
   std::exit(EXIT_FAILURE);
 }
