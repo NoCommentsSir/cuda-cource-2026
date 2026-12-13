@@ -1,4 +1,4 @@
-# Lab 1: Matrix Multiplication
+# Lab 2: Matrix Multiplication
 
 ## Описание
 
