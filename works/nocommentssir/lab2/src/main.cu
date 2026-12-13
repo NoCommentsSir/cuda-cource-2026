@@ -18,12 +18,10 @@ struct Config {
   int tile_dim = 32;
 };
 
-bool ReadMatrix(std::ifstream &in, float *data, size_t size,
-                const char *name) {
+bool ReadMatrix(std::ifstream &in, float *data, size_t size, const char *name) {
   for (size_t i = 0; i < size; ++i) {
     if (!(in >> data[i])) {
-      std::cerr << "Error: incomplete data for matrix "
-                << name << '\n';
+      std::cerr << "Error: incomplete data for matrix " << name << '\n';
       return false;
     }
   }
@@ -39,8 +37,8 @@ void FreeMatrices(float *&h_a, float *&h_b) {
   h_b = nullptr;
 }
 
-bool GetData(const std::string &path, int &m, int &k, int &n,
-             float *&h_a, float *&h_b) {
+bool GetData(const std::string &path, int &m, int &k, int &n, float *&h_a,
+             float *&h_b) {
   h_a = nullptr;
   h_b = nullptr;
 
@@ -62,8 +60,7 @@ bool GetData(const std::string &path, int &m, int &k, int &n,
   h_a = new float[size_a];
   h_b = new float[size_b];
 
-  if (!ReadMatrix(in, h_a, size_a, "A") ||
-      !ReadMatrix(in, h_b, size_b, "B")) {
+  if (!ReadMatrix(in, h_a, size_a, "A") || !ReadMatrix(in, h_b, size_b, "B")) {
     FreeMatrices(h_a, h_b);
     return false;
   }
