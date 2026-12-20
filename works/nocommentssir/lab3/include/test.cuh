@@ -10,13 +10,9 @@ struct ComparisonResult {
   std::string message;
 };
 
-ComparisonResult CompareImages(
-  const unsigned char* computed, 
-  const unsigned char* reference,
-  int width,
-  int height,
-  int tolerance = 5
-);
+ComparisonResult CompareImages(const unsigned char* computed,
+                               const unsigned char* reference, int width,
+                               int height, int tolerance = 5);
 
 unsigned char* GenerateTestData(int width, int height, int seed);
 

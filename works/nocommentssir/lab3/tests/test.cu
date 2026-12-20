@@ -6,14 +6,15 @@
 
 #include "test.cuh"
 
-ComparisonResult CompareImages(const unsigned char* computed, 
-                               const unsigned char* reference,
-                               int width, int height, int tolerance) {
+ComparisonResult CompareImages(const unsigned char* computed,
+                               const unsigned char* reference, int width,
+                               int height, int tolerance) {
   ComparisonResult result{true, 0.0, 0, ""};
   size_t pixels = static_cast<size_t>(width) * height;
 
   for (size_t i = 0; i < pixels; i++) {
-    int error = std::abs(static_cast<int>(computed[i]) - static_cast<int>(reference[i]));
+    int error = std::abs(static_cast<int>(computed[i]) -
+                         static_cast<int>(reference[i]));
     bool mask = i == 0 || i == width - 1 || i == 0 || i == height - 1;
 
     if ((mask && computed[i] != 0) || error > tolerance) {
@@ -28,8 +29,8 @@ ComparisonResult CompareImages(const unsigned char* computed,
         std::cout << "Index: " << i
                   << ", computed: " << static_cast<int>(computed[i])
                   << ", reference: " << static_cast<int>(reference[i])
-                  << ", error: " << error
-                  << ", tolerance: " << tolerance << '\n';
+                  << ", error: " << error << ", tolerance: " << tolerance
+                  << '\n';
       }
     }
   }

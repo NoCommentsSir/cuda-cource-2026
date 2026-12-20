@@ -41,13 +41,7 @@ struct BlockConfig {
   int y;
 };
 
-constexpr BlockConfig blocks[] = {
-    // {8, 8},
-    // {16, 16},
-    {32, 8},
-    // {32, 16},
-    // {32, 32}
-};
+constexpr BlockConfig blocks[] = {{16, 16}, {32, 8}, {32, 32}};
 
 constexpr KernelMode modes[] = {GLOBAL, SHARED};
 
@@ -56,27 +50,36 @@ const char* GetModeName(KernelMode mode) {
 }
 
 size_t GetSharedBytes(dim3 block) {
-  return static_cast<size_t>(block.x + 2) *
-         (block.y + 2) * sizeof(unsigned char);
+  return static_cast<size_t>(block.x + 2) * (2 * block.y + 2) *
+         sizeof(unsigned char);
 }
 
-void ExecuteKernel(KernelMode mode, unsigned char* d_img,
-                   unsigned char* d_out, int width, int height,
-                   dim3 block) {
-  dim3 grid(
-      (width + block.x - 1) / block.x,
-      (height + block.y - 1) / block.y
-  );
+void ExecuteKernel(KernelMode mode, unsigned char* d_img, unsigned char* d_out,
+                   int width, int height, dim3 block) {
+  int output_height = mode == GLOBAL ? block.y : 2 * block.y;
+
+  dim3 grid((width + block.x - 1) / block.x,
+            (height + output_height - 1) / output_height);
 
   switch (mode) {
     case GLOBAL:
-      SobelGlobal<<<grid, block>>>(
-          d_img, d_out, width, height);
+      SobelGlobal<<<grid, block>>>(d_img, d_out, width, height);
       break;
 
     case SHARED:
-      SobelSharedOptimized<32,8><<<grid, block, GetSharedBytes(block)>>>(
-          d_img, d_out, width, height);
+      if (block.x == 16 && block.y == 16) {
+        SobelSharedOptimized<16, 16><<<grid, block, GetSharedBytes(block)>>>(
+            d_img, d_out, width, height);
+      } else if (block.x == 32 && block.y == 8) {
+        SobelSharedOptimized<32, 8><<<grid, block, GetSharedBytes(block)>>>(
+            d_img, d_out, width, height);
+      } else if (block.x == 32 && block.y == 32) {
+        SobelSharedOptimized<32, 32><<<grid, block, GetSharedBytes(block)>>>(
+            d_img, d_out, width, height);
+      } else {
+        std::cerr << "Unsupported block configuration\n";
+        std::exit(EXIT_FAILURE);
+      }
       break;
   }
 
@@ -89,7 +92,15 @@ bool IsBlockSupported(KernelMode mode, dim3 block) {
   if (mode == GLOBAL) {
     Check(cudaFuncGetAttributes(&attr, SobelGlobal));
   } else {
-    Check(cudaFuncGetAttributes(&attr, SobelSharedOptimized<32,8>));
+    if (block.x == 16 && block.y == 16) {
+      Check(cudaFuncGetAttributes(&attr, SobelSharedOptimized<16, 16>));
+    } else if (block.x == 32 && block.y == 8) {
+      Check(cudaFuncGetAttributes(&attr, SobelSharedOptimized<32, 8>));
+    } else if (block.x == 32 && block.y == 32) {
+      Check(cudaFuncGetAttributes(&attr, SobelSharedOptimized<32, 32>));
+    } else {
+      return false;
+    }
   }
 
   int threads = block.x * block.y;
@@ -97,9 +108,7 @@ bool IsBlockSupported(KernelMode mode, dim3 block) {
   return threads <= attr.maxThreadsPerBlock;
 }
 
-bool ReadBinary(const std::string& path,
-                unsigned char* data,
-                size_t bytes) {
+bool ReadBinary(const std::string& path, unsigned char* data, size_t bytes) {
   std::ifstream file(path, std::ios::binary | std::ios::ate);
 
   if (!file) {
@@ -114,49 +123,42 @@ bool ReadBinary(const std::string& path,
 
   file.seekg(0);
 
-  return static_cast<bool>(
-      file.read(reinterpret_cast<char*>(data), bytes)
-  );
+  return static_cast<bool>(file.read(reinterpret_cast<char*>(data), bytes));
 }
 
-bool CheckKernelResult(KernelMode mode,
-                       unsigned char* h_result,
+bool CheckKernelResult(KernelMode mode, unsigned char* h_result,
                        const unsigned char* d_out,
-                       const unsigned char* h_reference,
-                       int width, int height,
+                       const unsigned char* h_reference, int width, int height,
                        dim3 block) {
   size_t bytes = static_cast<size_t>(width) * height;
 
-  Check(cudaMemcpy(
-      h_result, d_out, bytes, cudaMemcpyDeviceToHost));
+  Check(cudaMemcpy(h_result, d_out, bytes, cudaMemcpyDeviceToHost));
 
-  ComparisonResult result = CompareImages(
-      h_result, h_reference, width, height, 5);
+  ComparisonResult result =
+      CompareImages(h_result, h_reference, width, height, 5);
 
-  std::cout << "  [" << GetModeName(mode)
-            << " " << block.x << "x" << block.y << "] "
-            << result.message << '\n';
+  std::cout << "  [" << GetModeName(mode) << " " << block.x << "x" << block.y
+            << "] " << result.message << '\n';
 
   return result.passed;
 }
 
-bool RunSingleCorrectnessTest(
-    const CorrectnessTestCase& test,
-    const std::string& data_dir) {
+bool RunSingleCorrectnessTest(const CorrectnessTestCase& test,
+                              const std::string& data_dir) {
   int width = test.width;
   int height = test.height;
 
   size_t bytes = static_cast<size_t>(width) * height;
 
-  std::cout << "\nImage: " << test.name
-            << " (" << width << "x" << height << ")\n";
+  std::cout << "\nImage: " << test.name << " (" << width << "x" << height
+            << ")\n";
 
   std::vector<unsigned char> h_img(bytes);
   std::vector<unsigned char> h_result(bytes);
   std::vector<unsigned char> h_reference(bytes);
 
-  if (!ReadBinary(data_dir + "/" + test.name + "_input.bin",
-                  h_img.data(), bytes)) {
+  if (!ReadBinary(data_dir + "/" + test.name + "_input.bin", h_img.data(),
+                  bytes)) {
     return false;
   }
 
@@ -171,8 +173,7 @@ bool RunSingleCorrectnessTest(
   Check(cudaMalloc(&d_img, bytes));
   Check(cudaMalloc(&d_out, bytes));
 
-  Check(cudaMemcpy(
-      d_img, h_img.data(), bytes, cudaMemcpyHostToDevice));
+  Check(cudaMemcpy(d_img, h_img.data(), bytes, cudaMemcpyHostToDevice));
 
   bool success = true;
 
@@ -186,14 +187,12 @@ bool RunSingleCorrectnessTest(
 
       Check(cudaMemset(d_out, 0xFF, bytes));
 
-      ExecuteKernel(mode, d_img, d_out,
-                    width, height, block);
+      ExecuteKernel(mode, d_img, d_out, width, height, block);
 
       Check(cudaDeviceSynchronize());
 
-      success &= CheckKernelResult(
-          mode, h_result.data(), d_out,
-          h_reference.data(), width, height, block);
+      success &= CheckKernelResult(mode, h_result.data(), d_out,
+                                   h_reference.data(), width, height, block);
     }
   }
 
@@ -242,26 +241,21 @@ bool RunCorrectnessTests(const std::string& data_dir) {
   }
 
   std::cout << "\n========================================\n";
-  std::cout << "Passed: " << passed
-            << " / " << passed + failed << '\n';
+  std::cout << "Passed: " << passed << " / " << passed + failed << '\n';
   std::cout << "Failed: " << failed << '\n';
-  std::cout << "Overall: "
-            << (failed == 0 ? "PASS" : "FAIL") << '\n';
+  std::cout << "Overall: " << (failed == 0 ? "PASS" : "FAIL") << '\n';
 
   return failed == 0;
 }
 
-PerformanceResult MeasureKer(KernelMode mode,
-                             unsigned char* d_img,
-                             unsigned char* d_out,
-                             int width, int height,
+PerformanceResult MeasureKer(KernelMode mode, unsigned char* d_img,
+                             unsigned char* d_out, int width, int height,
                              dim3 block) {
   Timer timer;
   PerformanceResult result;
 
   for (int i = 0; i < warmup_iters; ++i) {
-    ExecuteKernel(mode, d_img, d_out,
-                  width, height, block);
+    ExecuteKernel(mode, d_img, d_out, width, height, block);
   }
 
   Check(cudaDeviceSynchronize());
@@ -272,8 +266,7 @@ PerformanceResult MeasureKer(KernelMode mode,
     timer.StartTimer();
 
     for (int i = 0; i < measure_iters; ++i) {
-      ExecuteKernel(mode, d_img, d_out,
-                    width, height, block);
+      ExecuteKernel(mode, d_img, d_out, width, height, block);
     }
 
     float elapsed = timer.StopTimer() / measure_iters;
@@ -289,26 +282,22 @@ PerformanceResult MeasureKer(KernelMode mode,
     result.stddev += diff * diff;
   }
 
-  result.stddev = std::sqrt(
-      result.stddev / measure_batches);
+  result.stddev = std::sqrt(result.stddev / measure_batches);
 
   if (result.kernel > 0.0f) {
     result.mpixels =
-        static_cast<double>(width) * height /
-        (result.kernel * 1000.0);
+        static_cast<double>(width) * height / (result.kernel * 1000.0);
   }
 
   return result;
 }
 
 void RunSinglePerformanceTest(int width, int height) {
-  std::cout << "\nImage: "
-            << width << "x" << height << '\n';
+  std::cout << "\nImage: " << width << "x" << height << '\n';
 
   size_t bytes = static_cast<size_t>(width) * height;
 
-  unsigned char* h_img =
-      GenerateTestData(width, height, 42);
+  unsigned char* h_img = GenerateTestData(width, height, 42);
 
   unsigned char* d_img = nullptr;
   unsigned char* d_out = nullptr;
@@ -316,17 +305,11 @@ void RunSinglePerformanceTest(int width, int height) {
   Check(cudaMalloc(&d_img, bytes));
   Check(cudaMalloc(&d_out, bytes));
 
-  Check(cudaMemcpy(
-      d_img, h_img, bytes, cudaMemcpyHostToDevice));
+  Check(cudaMemcpy(d_img, h_img, bytes, cudaMemcpyHostToDevice));
 
-  std::cout << std::left
-            << std::setw(12) << "Mode"
-            << std::setw(12) << "Block"
-            << std::setw(16) << "Time (ms)"
-            << std::setw(16) << "Stddev (ms)"
-            << std::setw(16) << "MPix/s"
-            << std::setw(12) << "Speedup"
-            << '\n';
+  std::cout << std::left << std::setw(12) << "Mode" << std::setw(12) << "Block"
+            << std::setw(16) << "Time (ms)" << std::setw(16) << "Stddev (ms)"
+            << std::setw(16) << "MPix/s" << std::setw(12) << "Speedup" << '\n';
 
   for (const BlockConfig& config : blocks) {
     dim3 block(config.x, config.y);
@@ -338,8 +321,8 @@ void RunSinglePerformanceTest(int width, int height) {
         continue;
       }
 
-      PerformanceResult result = MeasureKer(
-          mode, d_img, d_out, width, height, block);
+      PerformanceResult result =
+          MeasureKer(mode, d_img, d_out, width, height, block);
 
       if (mode == GLOBAL) {
         global_time = result.kernel;
@@ -352,18 +335,13 @@ void RunSinglePerformanceTest(int width, int height) {
       }
 
       std::string block_name =
-          std::to_string(config.x) + "x" +
-          std::to_string(config.y);
+          std::to_string(config.x) + "x" + std::to_string(config.y);
 
-      std::cout << std::fixed << std::setprecision(6)
-                << std::left
-                << std::setw(12) << GetModeName(mode)
-                << std::setw(12) << block_name
-                << std::setw(16) << result.kernel
-                << std::setw(16) << result.stddev
-                << std::setw(16) << result.mpixels
-                << std::setw(12) << speedup
-                << '\n';
+      std::cout << std::fixed << std::setprecision(6) << std::left
+                << std::setw(12) << GetModeName(mode) << std::setw(12)
+                << block_name << std::setw(16) << result.kernel << std::setw(16)
+                << result.stddev << std::setw(16) << result.mpixels
+                << std::setw(12) << speedup << '\n';
     }
   }
 
@@ -375,12 +353,7 @@ void RunSinglePerformanceTest(int width, int height) {
 
 void RunPerformanceTests() {
   const TestCase tests[] = {
-      // {256, 256},
-      // {1024, 1024},
-      // {2048, 2048},
-      {4096, 4096},
-      // {1023, 2049}
-  };
+      {256, 256}, {1024, 1024}, {2048, 2048}, {4096, 4096}, {1023, 2049}};
 
   std::cout << "\n=== SOBEL PERFORMANCE ===\n";
   std::cout << "Warmup iterations: " << warmup_iters << '\n';
@@ -396,11 +369,8 @@ int main(int argc, char* argv[]) {
   std::string mode = argc > 1 ? argv[1] : "all";
   std::string data_dir = argc > 2 ? argv[2] : "data/test";
 
-  if (mode != "all" &&
-      mode != "correctness" &&
-      mode != "performance") {
-    std::cerr << "Usage: " << argv[0]
-              << " [all|correctness|performance]"
+  if (mode != "all" && mode != "correctness" && mode != "performance") {
+    std::cerr << "Usage: " << argv[0] << " [all|correctness|performance]"
               << " [test_data_dir]\n";
 
     return EXIT_FAILURE;
