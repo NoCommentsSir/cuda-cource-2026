@@ -28,8 +28,7 @@ def load_image(path):
         g = img[:, :, 1]
         b = img[:, :, 2]
 
-        return ((299 * r + 587 * g + 114 * b + 500)
-                // 1000).astype(np.uint8)
+        return ((299 * r + 587 * g + 114 * b + 500) // 1000).astype(np.uint8)
 
     raise ValueError(f"Unsupported image format: {path}")
 
@@ -74,27 +73,16 @@ for name in ["lab1", "cat", "constant"]:
 
 
 # Gradient
-gradient = np.tile(
-    np.arange(256, dtype=np.uint8),
-    (256, 1)
-)
+gradient = np.tile(np.arange(256, dtype=np.uint8), (256, 1))
 
 save_case("gradient", gradient)
 
 
 # Large random image
-save_case(
-    "random_large",
-    rng.integers(0, 256, (2048, 2048), dtype=np.uint8)
-)
+save_case("random_large", rng.integers(0, 256, (2048, 2048), dtype=np.uint8))
 
 
 # Random image with incomplete blocks
-save_case(
-    "random_unaligned",
-    rng.integers(0, 256, (2049, 1023), dtype=np.uint8)
-)
+save_case("random_unaligned", rng.integers(0, 256, (2049, 1023), dtype=np.uint8))
 
-(OUTPUT / "cases.txt").write_text(
-    "\n".join(cases) + "\n"
-)
+(OUTPUT / "cases.txt").write_text("\n".join(cases) + "\n")

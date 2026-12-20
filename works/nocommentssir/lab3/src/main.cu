@@ -81,15 +81,17 @@ bool SaveData(const std::string &path, const Image &img) {
 }
 
 void PrintHelp(const char *program_name) {
-  std::cout << "Usage: " << program_name << " [options]\n"
-            << "Options:\n"
-            << "  --input, -i <file>   Input file path\n"
-            << "  --output, -o <file>  Output file path\n"
-            << "  --mode, -m <mode>  Work mode: global or shared "
-               "(default: global)\n"
-            << "  --help, -h       Show this help message\n";
+  std::cout
+      << "Usage: " << program_name
+      << " --input <file> --output <file> [--mode global|shared]\n"
+      << "       " << program_name << " --help\n"
+      << "\n"
+      << "Input: 8-bit RGB or grayscale PNG without transparency.\n"
+      << "Output: 8-bit grayscale PNG of the same size without transparency.\n"
+      << "Modes: global (default), shared.\n"
+      << "Exit codes: 0 - success, 1 - runtime or write error, "
+         "2 - invalid arguments or input.\n";
 }
-
 bool ValidateConfig(const Config &config) {
   if (config.input_path.empty() || config.output_path.empty()) {
     std::cerr << "Error: both --input and --output are required\n";
