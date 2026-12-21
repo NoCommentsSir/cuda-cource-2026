@@ -120,18 +120,51 @@ __global__ void SobelShared(unsigned char *img, unsigned char *out, int width,
 }
 
 template <int BX, int BY>
-__device__ void LoadOptimizedTile(const unsigned char *img, unsigned char *tile,
-                                  int width, int height) {
+__device__ __forceinline__ void LoadOptimizedTile(const unsigned char *img,
+                                                  unsigned char *tile,
+                                                  int width, int height) {
   constexpr int tile_width = BX + 2;
   constexpr int tile_height = 2 * BY + 2;
   constexpr int threads = BX * BY;
+  constexpr int cols = BX / 4;
 
-  int th_id = threadIdx.y * BX + threadIdx.x;
+  static_assert(BX % 4 == 0);
 
-  for (int i = th_id; i < tile_width * tile_height; i += threads) {
-    int x = static_cast<int>(blockIdx.x * BX) + i % tile_width - 1;
-    int y = static_cast<int>(blockIdx.y * 2 * BY) + i / tile_width - 1;
-    tile[i] = LoadPixel(img, x, y, width, height);
+  const int tid = threadIdx.y * BX + threadIdx.x;
+  const int base_x = blockIdx.x * BX;
+  const int base_y = blockIdx.y * 2 * BY;
+
+  for (int i = tid; i < tile_height * cols; i += threads) {
+    const int row = i / cols;
+    const int col = (i % cols) * 4;
+
+    const int x = base_x + col;
+    const int y = base_y + row - 1;
+    const int dst = row * tile_width + col + 1;
+
+    if (y >= 0 && y < height && x >= 0 && x + 3 < width &&
+        (static_cast<size_t>(y) * width + x) % 4 == 0) {
+      const uchar4 pixels = *reinterpret_cast<const uchar4 *>(
+          img + static_cast<size_t>(y) * width + x);
+
+      tile[dst] = pixels.x;
+      tile[dst + 1] = pixels.y;
+      tile[dst + 2] = pixels.z;
+      tile[dst + 3] = pixels.w;
+    } else {
+      for (int k = 0; k < 4; ++k) {
+        tile[dst + k] = LoadPixel(img, x + k, y, width, height);
+      }
+    }
+  }
+
+  for (int row = tid; row < tile_height; row += threads) {
+    const int y = base_y + row - 1;
+
+    tile[row * tile_width] = LoadPixel(img, base_x - 1, y, width, height);
+
+    tile[row * tile_width + tile_width - 1] =
+        LoadPixel(img, base_x + BX, y, width, height);
   }
 }
 

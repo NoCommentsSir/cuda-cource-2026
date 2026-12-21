@@ -14,7 +14,7 @@
 #include "timer.cuh"
 
 constexpr int warmup_iters = 10;
-constexpr int measure_iters = 20;
+constexpr int measure_iters = 100;
 constexpr int measure_batches = 5;
 
 enum KernelMode { GLOBAL, SHARED };
